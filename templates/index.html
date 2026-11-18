@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CinemaWorld</title>
-    <link rel="stylesheet" href="/static/style.css?v=1.1">
+    <link rel="stylesheet" href="/static/style.css?v=2.2">
 </head>
 
 <body>
@@ -75,9 +75,198 @@
             </div>
         </div>
 
+        <!-- Seat Selection Modal -->
+        <div class="modal-backdrop" id="seat-selection-modal" aria-hidden="true">
+            <div class="modal-content seat-modal-content" role="dialog" aria-modal="true"
+                aria-labelledby="seat-modal-title">
+                <div class="modal-header">
+                    <div>
+                        <span class="seat-eyebrow">SCREEN 1 • AUDITORIUM</span>
+                        <h2 class="modal-title" id="seat-modal-title">Select Your Seats</h2>
+                        <p class="modal-subtitle">
+                            <span id="selected-movie-title">Movie</span> &bull;
+                            <span id="selected-movie-time">Showtime</span>
+                        </p>
+                    </div>
+                    <button type="button" class="modal-close-btn" id="close-seat-modal"
+                        aria-label="Close seat selection">&times;</button>
+                </div>
+
+                <!-- Screen Curve -->
+                <div class="screen-indicator-wrapper">
+                    <div class="cinema-screen"></div>
+                    <span class="screen-label">SCREEN THIS WAY</span>
+                </div>
+
+                <!-- Seating Arrangement -->
+                <div class="seating-area" role="group" aria-label="Auditorium seats">
+                    <!-- Row A -->
+                    <div class="seat-row" data-row="A">
+                        <span class="row-letter">A</span>
+                        <div class="seat-block left">
+                            <button type="button" class="seat" data-seat="A1" aria-label="Seat A1"></button>
+                            <button type="button" class="seat" data-seat="A2" aria-label="Seat A2"></button>
+                        </div>
+                        <div class="seat-block center">
+                            <button type="button" class="seat" data-seat="A3" aria-label="Seat A3"></button>
+                            <button type="button" class="seat occupied" data-seat="A4" disabled></button>
+                            <button type="button" class="seat occupied" data-seat="A5" disabled></button>
+                            <button type="button" class="seat" data-seat="A6" aria-label="Seat A6"></button>
+                        </div>
+                        <div class="seat-block right">
+                            <button type="button" class="seat" data-seat="A7" aria-label="Seat A7"></button>
+                            <button type="button" class="seat" data-seat="A8" aria-label="Seat A8"></button>
+                        </div>
+                        <span class="row-letter">A</span>
+                    </div>
+
+                    <!-- Row B -->
+                    <div class="seat-row" data-row="B">
+                        <span class="row-letter">B</span>
+                        <div class="seat-block left">
+                            <button type="button" class="seat" data-seat="B1" aria-label="Seat B1"></button>
+                            <button type="button" class="seat" data-seat="B2" aria-label="Seat B2"></button>
+                        </div>
+                        <div class="seat-block center">
+                            <button type="button" class="seat" data-seat="B3" aria-label="Seat B3"></button>
+                            <button type="button" class="seat" data-seat="B4" aria-label="Seat B4"></button>
+                            <button type="button" class="seat" data-seat="B5" aria-label="Seat B5"></button>
+                            <button type="button" class="seat" data-seat="B6" aria-label="Seat B6"></button>
+                        </div>
+                        <div class="seat-block right">
+                            <button type="button" class="seat" data-seat="B7" aria-label="Seat B7"></button>
+                            <button type="button" class="seat" data-seat="B8" aria-label="Seat B8"></button>
+                        </div>
+                        <span class="row-letter">B</span>
+                    </div>
+
+                    <!-- Row C -->
+                    <div class="seat-row" data-row="C">
+                        <span class="row-letter">C</span>
+                        <div class="seat-block left">
+                            <button type="button" class="seat" data-seat="C1" aria-label="Seat C1"></button>
+                            <button type="button" class="seat occupied" data-seat="C2" disabled></button>
+                        </div>
+                        <div class="seat-block center">
+                            <button type="button" class="seat" data-seat="C3" aria-label="Seat C3"></button>
+                            <button type="button" class="seat" data-seat="C4" aria-label="Seat C4"></button>
+                            <button type="button" class="seat" data-seat="C5" aria-label="Seat C5"></button>
+                            <button type="button" class="seat" data-seat="C6" aria-label="Seat C6"></button>
+                        </div>
+                        <div class="seat-block right">
+                            <button type="button" class="seat" data-seat="C7" aria-label="Seat C7"></button>
+                            <button type="button" class="seat" data-seat="C8" aria-label="Seat C8"></button>
+                        </div>
+                        <span class="row-letter">C</span>
+                    </div>
+
+                    <!-- Row D (VIP) -->
+                    <div class="seat-row" data-row="D">
+                        <span class="row-letter">D</span>
+                        <div class="seat-block left">
+                            <button type="button" class="seat" data-seat="D1" aria-label="Seat D1"></button>
+                            <button type="button" class="seat" data-seat="D2" aria-label="Seat D2"></button>
+                        </div>
+                        <div class="seat-block center">
+                            <button type="button" class="seat vip" data-seat="D3" data-price="16"
+                                aria-label="Seat D3 VIP"></button>
+                            <button type="button" class="seat vip" data-seat="D4" data-price="16"
+                                aria-label="Seat D4 VIP"></button>
+                            <button type="button" class="seat vip" data-seat="D5" data-price="16"
+                                aria-label="Seat D5 VIP"></button>
+                            <button type="button" class="seat vip" data-seat="D6" data-price="16"
+                                aria-label="Seat D6 VIP"></button>
+                        </div>
+                        <div class="seat-block right">
+                            <button type="button" class="seat" data-seat="D7" aria-label="Seat D7"></button>
+                            <button type="button" class="seat" data-seat="D8" aria-label="Seat D8"></button>
+                        </div>
+                        <span class="row-letter">D</span>
+                    </div>
+
+                    <!-- Row E (VIP) -->
+                    <div class="seat-row" data-row="E">
+                        <span class="row-letter">E</span>
+                        <div class="seat-block left">
+                            <button type="button" class="seat" data-seat="E1" aria-label="Seat E1"></button>
+                            <button type="button" class="seat" data-seat="E2" aria-label="Seat E2"></button>
+                        </div>
+                        <div class="seat-block center">
+                            <button type="button" class="seat vip occupied" data-seat="E3" disabled></button>
+                            <button type="button" class="seat vip occupied" data-seat="E4" disabled></button>
+                            <button type="button" class="seat vip" data-seat="E5" data-price="16"
+                                aria-label="Seat E5 VIP"></button>
+                            <button type="button" class="seat vip" data-seat="E6" data-price="16"
+                                aria-label="Seat E6 VIP"></button>
+                        </div>
+                        <div class="seat-block right">
+                            <button type="button" class="seat" data-seat="E7" aria-label="Seat E7"></button>
+                            <button type="button" class="seat" data-seat="E8" aria-label="Seat E8"></button>
+                        </div>
+                        <span class="row-letter">E</span>
+                    </div>
+
+                    <!-- Row F -->
+                    <div class="seat-row" data-row="F">
+                        <span class="row-letter">F</span>
+                        <div class="seat-block left">
+                            <button type="button" class="seat" data-seat="F1" aria-label="Seat F1"></button>
+                            <button type="button" class="seat" data-seat="F2" aria-label="Seat F2"></button>
+                        </div>
+                        <div class="seat-block center">
+                            <button type="button" class="seat" data-seat="F3" aria-label="Seat F3"></button>
+                            <button type="button" class="seat" data-seat="F4" aria-label="Seat F4"></button>
+                            <button type="button" class="seat" data-seat="F5" aria-label="Seat F5"></button>
+                            <button type="button" class="seat" data-seat="F6" aria-label="Seat F6"></button>
+                        </div>
+                        <div class="seat-block right">
+                            <button type="button" class="seat" data-seat="F7" aria-label="Seat F7"></button>
+                            <button type="button" class="seat" data-seat="F8" aria-label="Seat F8"></button>
+                        </div>
+                        <span class="row-letter">F</span>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="seat-legend">
+                    <div class="legend-item">
+                        <span class="seat-sample available"></span>
+                        <span class="legend-text" id="legend-standard-label">Standard</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="seat-sample vip-sample"></span>
+                        <span class="legend-text" id="legend-vip-label">VIP</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="seat-sample selected-sample"></span>
+                        <span class="legend-text">Selected</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="seat-sample occupied-sample"></span>
+                        <span class="legend-text">Occupied</span>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <footer class="seat-booking-footer">
+                    <div class="selection-summary">
+                        <span class="summary-label">SELECTED SEATS</span>
+                        <span class="summary-seats" id="selected-seats-display">None</span>
+                    </div>
+                    <div class="price-summary">
+                        <span class="summary-label">TOTAL PRICE</span>
+                        <span class="summary-total" id="seat-total-price">0.00 RON</span>
+                    </div>
+                    <button type="button" class="confirm-seats-btn" id="confirm-seats-btn" disabled>
+                        Confirm Booking
+                    </button>
+                </footer>
+            </div>
+        </div>
+
         <section class="movie-grid" id="movie-grid" aria-label="Movies currently showing">
             {% for movie in movies %}
-            <article class="movie-card">
+            <article class="movie-card" data-price="{{ movie.price }}">
                 <div class="poster-container">
                     <img class="movie-poster" src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
                     <span class="rating">{{ movie.rating }}</span>
@@ -89,6 +278,8 @@
                         <span class="movie-year">{{ movie.year }}</span>
                         <span class="meta-separator">•</span>
                         <span class="movie-runtime">2h 15m</span>
+                        <span class="meta-separator">•</span>
+                        <span class="movie-price" style="color: var(--accent); font-weight: 600;">{{ movie.price | replace(" + 'Ron'", " RON") | replace("'", "") }}</span>
                     </div>
                     <div class="genres">
                         {% for genre in movie.genres %}
@@ -118,14 +309,22 @@
             const bookButton = card.querySelector('.book-button');
             showtimeButtons.forEach(btn => {
                 btn.addEventListener('click', function () {
-                    // 1. Scoatem clasa 'active' doar de pe butoanele din ACEST card
                     showtimeButtons.forEach(b => b.classList.remove('active'));
-                    // 2. Punem clasa 'active' pe butonul apăsat    
                     this.classList.add('active');
-                    // 3. Deblocăm butonul de rezervare și actualizăm textul
                     bookButton.disabled = false;
                     bookButton.textContent = `BOOK FOR ${this.textContent.trim()}`;
                 });
+            });
+
+            bookButton.addEventListener('click', function () {
+                const title = card.querySelector('.movie-title').textContent.trim();
+                const activeBtn = card.querySelector('.showtimes button.active');
+                const time = activeBtn ? activeBtn.textContent.trim() : '';
+                const rawPrice = card.dataset.price || '50';
+
+                document.getElementById('selected-movie-title').textContent = title;
+                document.getElementById('selected-movie-time').textContent = time;
+                openSeatModal(rawPrice);
             });
         });
 
@@ -283,6 +482,104 @@
                 findMoviesBtn.textContent = 'Find Recommendations';
             }
         });
+
+        // Seat Selection Modal Logic
+        const seatModal = document.getElementById('seat-selection-modal');
+        const closeSeatBtn = document.getElementById('close-seat-modal');
+        const confirmSeatsBtn = document.getElementById('confirm-seats-btn');
+        const seatsDisplay = document.getElementById('selected-seats-display');
+        const seatTotalPrice = document.getElementById('seat-total-price');
+        const seatButtons = document.querySelectorAll('#seat-selection-modal .seat:not(.occupied)');
+
+        const currentSelectedSeats = new Map(); // seatCode -> price
+        const DEFAULT_PRICE = 12;
+
+        function openSeatModal(rawPrice = '50') {
+            // Extract numeric price from json database (e.g. "72 + 'Ron'" -> 72)
+            const numMatch = (rawPrice + '').match(/\d+/);
+            const standardPrice = numMatch ? parseInt(numMatch[0], 10) : 50;
+            const vipPrice = standardPrice + 15; // VIP premium tier
+
+            // Update legend labels dynamically
+            const stdLabel = document.getElementById('legend-standard-label');
+            const vipLabel = document.getElementById('legend-vip-label');
+            if (stdLabel) stdLabel.textContent = `Standard (${standardPrice} RON)`;
+            if (vipLabel) vipLabel.textContent = `VIP (${vipPrice} RON)`;
+
+            // Reset and assign price to each seat
+            currentSelectedSeats.clear();
+            seatButtons.forEach(s => {
+                s.classList.remove('selected');
+                if (s.classList.contains('vip')) {
+                    s.dataset.price = vipPrice;
+                } else {
+                    s.dataset.price = standardPrice;
+                }
+            });
+
+            updateSeatSummary();
+            seatModal.classList.add('open');
+        }
+
+        function closeSeatModal() {
+            seatModal.classList.remove('open');
+        }
+
+        if (closeSeatBtn) {
+            closeSeatBtn.addEventListener('click', closeSeatModal);
+        }
+
+        if (seatModal) {
+            seatModal.addEventListener('click', (e) => {
+                if (e.target === seatModal) closeSeatModal();
+            });
+        }
+
+        seatButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const seatCode = btn.dataset.seat;
+                const price = parseFloat(btn.dataset.price) || DEFAULT_PRICE;
+
+                if (currentSelectedSeats.has(seatCode)) {
+                    currentSelectedSeats.delete(seatCode);
+                    btn.classList.remove('selected');
+                } else {
+                    currentSelectedSeats.set(seatCode, price);
+                    btn.classList.add('selected');
+                }
+
+                updateSeatSummary();
+            });
+        });
+
+        function updateSeatSummary() {
+            if (currentSelectedSeats.size === 0) {
+                seatsDisplay.textContent = 'None';
+                seatTotalPrice.textContent = '0 RON';
+                confirmSeatsBtn.disabled = true;
+                return;
+            }
+
+            const seatsArray = Array.from(currentSelectedSeats.keys()).sort();
+            seatsDisplay.textContent = seatsArray.join(', ');
+
+            const total = Array.from(currentSelectedSeats.values()).reduce((a, b) => a + b, 0);
+            seatTotalPrice.textContent = `${total} RON`;
+            confirmSeatsBtn.disabled = false;
+        }
+
+        if (confirmSeatsBtn) {
+            confirmSeatsBtn.addEventListener('click', () => {
+                const movie = document.getElementById('selected-movie-title').textContent;
+                const time = document.getElementById('selected-movie-time').textContent;
+                const seats = Array.from(currentSelectedSeats.keys()).join(', ');
+                const total = seatTotalPrice.textContent;
+
+                alert(`Reservation Confirmed!\n\nMovie: ${movie}\nTime: ${time}\nSeats: ${seats}\nTotal: ${total}`);
+                closeSeatModal();
+            });
+        }
+
     </script>
 </body>
 
