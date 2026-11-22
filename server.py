@@ -3,7 +3,7 @@ import json
 import re
 from typing import List
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -11,10 +11,15 @@ from pydantic import BaseModel
 
 from tmdb import fetch_random_movies, search_movies_by_title, get_genres, httpx
 from MovieRecommendSystem import ask_unsloth_async
+from database import init_db, get_occupied_seats, reserve_seats
+from models import SeatAlreadyReservedError
 
 load_dotenv()
 
 app = FastAPI(title="CinemaWorld")
+
+# Inițializare bază de date SQLite pentru persistența rezervărilor
+init_db()
 
 # Configurare fisiere statice si template-uri HTML
 os.makedirs("static", exist_ok=True)
@@ -112,3 +117,43 @@ async def ai_recommend(req: RecommendationRequest):
 
     except Exception as e:
         return {"error": str(e)}
+
+
+class TicketBookingRequest(BaseModel):
+    movie_title: str
+    showtime: str
+    seats: List[str]
+    customer_name: str = "Client"
+    total_price: float = 0.0
+
+
+@app.get("/api/seats")
+def get_seats(movie_title: str, showtime: str):
+    """Returnează lista locurilor ocupate pentru o proiecție anume din baza de date persistentă."""
+    occupied = get_occupied_seats(movie_title=movie_title, showtime=showtime)
+    return {
+        "movie_title": movie_title,
+        "showtime": showtime,
+        "occupied_seats": occupied
+    }
+
+
+@app.post("/api/reserve")
+def reserve_ticket(req: TicketBookingRequest):
+    """Rezervă locurile pentru o proiecție și le salvează persistent."""
+    try:
+        result = reserve_seats(
+            movie_title=req.movie_title,
+            showtime=req.showtime,
+            seats=req.seats,
+            customer_name=req.customer_name,
+            total_price=req.total_price
+        )
+        return {"success": True, **result}
+    except SeatAlreadyReservedError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Eroare la salvarea rezervării: {str(e)}")
+

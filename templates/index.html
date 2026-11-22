@@ -109,8 +109,8 @@
                         </div>
                         <div class="seat-block center">
                             <button type="button" class="seat" data-seat="A3" aria-label="Seat A3"></button>
-                            <button type="button" class="seat occupied" data-seat="A4" disabled></button>
-                            <button type="button" class="seat occupied" data-seat="A5" disabled></button>
+                            <button type="button" class="seat" data-seat="A4" aria-label="Seat A4"></button>
+                            <button type="button" class="seat" data-seat="A5" aria-label="Seat A5"></button>
                             <button type="button" class="seat" data-seat="A6" aria-label="Seat A6"></button>
                         </div>
                         <div class="seat-block right">
@@ -145,7 +145,7 @@
                         <span class="row-letter">C</span>
                         <div class="seat-block left">
                             <button type="button" class="seat" data-seat="C1" aria-label="Seat C1"></button>
-                            <button type="button" class="seat occupied" data-seat="C2" disabled></button>
+                            <button type="button" class="seat" data-seat="C2" aria-label="Seat C2"></button>
                         </div>
                         <div class="seat-block center">
                             <button type="button" class="seat" data-seat="C3" aria-label="Seat C3"></button>
@@ -192,8 +192,10 @@
                             <button type="button" class="seat" data-seat="E2" aria-label="Seat E2"></button>
                         </div>
                         <div class="seat-block center">
-                            <button type="button" class="seat vip occupied" data-seat="E3" disabled></button>
-                            <button type="button" class="seat vip occupied" data-seat="E4" disabled></button>
+                            <button type="button" class="seat vip" data-seat="E3" data-price="16"
+                                aria-label="Seat E3 VIP"></button>
+                            <button type="button" class="seat vip" data-seat="E4" data-price="16"
+                                aria-label="Seat E4 VIP"></button>
                             <button type="button" class="seat vip" data-seat="E5" data-price="16"
                                 aria-label="Seat E5 VIP"></button>
                             <button type="button" class="seat vip" data-seat="E6" data-price="16"
@@ -245,6 +247,14 @@
                         <span class="seat-sample occupied-sample"></span>
                         <span class="legend-text">Occupied</span>
                     </div>
+                </div>
+
+                <!-- Customer Name Input -->
+                <div class="customer-input-section" style="margin: 12px 0 16px 0;">
+                    <label for="customer-name-input" style="display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">
+                        Nume Titular Rezervare
+                    </label>
+                    <input type="text" id="customer-name-input" placeholder="Ex: Popescu Ion (opțional)" style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 6px; color: var(--text); font-size: 13px;">
                 </div>
 
                 <!-- Footer -->
@@ -324,7 +334,7 @@
 
                 document.getElementById('selected-movie-title').textContent = title;
                 document.getElementById('selected-movie-time').textContent = time;
-                openSeatModal(rawPrice);
+                openSeatModal(title, time, rawPrice);
             });
         });
 
@@ -489,12 +499,13 @@
         const confirmSeatsBtn = document.getElementById('confirm-seats-btn');
         const seatsDisplay = document.getElementById('selected-seats-display');
         const seatTotalPrice = document.getElementById('seat-total-price');
-        const seatButtons = document.querySelectorAll('#seat-selection-modal .seat:not(.occupied)');
+        const customerNameInput = document.getElementById('customer-name-input');
+        const allSeatButtons = document.querySelectorAll('#seat-selection-modal .seat');
 
         const currentSelectedSeats = new Map(); // seatCode -> price
-        const DEFAULT_PRICE = 12;
+        const DEFAULT_PRICE = 50;
 
-        function openSeatModal(rawPrice = '50') {
+        async function openSeatModal(movieTitle, showtime, rawPrice = '50') {
             // Extract numeric price from json database (e.g. "72 + 'Ron'" -> 72)
             const numMatch = (rawPrice + '').match(/\d+/);
             const standardPrice = numMatch ? parseInt(numMatch[0], 10) : 50;
@@ -506,10 +517,11 @@
             if (stdLabel) stdLabel.textContent = `Standard (${standardPrice} RON)`;
             if (vipLabel) vipLabel.textContent = `VIP (${vipPrice} RON)`;
 
-            // Reset and assign price to each seat
+            // Reset all seats completely to clean state
             currentSelectedSeats.clear();
-            seatButtons.forEach(s => {
-                s.classList.remove('selected');
+            allSeatButtons.forEach(s => {
+                s.classList.remove('selected', 'occupied');
+                s.disabled = false;
                 if (s.classList.contains('vip')) {
                     s.dataset.price = vipPrice;
                 } else {
@@ -517,8 +529,30 @@
                 }
             });
 
+            if (customerNameInput) customerNameInput.value = '';
             updateSeatSummary();
             seatModal.classList.add('open');
+
+            // Încărcăm locurile ocupate în timp real de pe server pentru acest film și oră
+            try {
+                const res = await fetch(`/api/seats?movie_title=${encodeURIComponent(movieTitle)}&showtime=${encodeURIComponent(showtime)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const occupiedSeats = data.occupied_seats || [];
+                    occupiedSeats.forEach(seatCode => {
+                        const seatBtn = document.querySelector(`#seat-selection-modal .seat[data-seat="${seatCode}"]`);
+                        if (seatBtn) {
+                            seatBtn.classList.remove('selected');
+                            seatBtn.classList.add('occupied');
+                            seatBtn.disabled = true;
+                            currentSelectedSeats.delete(seatCode);
+                        }
+                    });
+                    updateSeatSummary();
+                }
+            } catch (err) {
+                console.error("Eroare la încărcarea locurilor ocupate:", err);
+            }
         }
 
         function closeSeatModal() {
@@ -535,8 +569,10 @@
             });
         }
 
-        seatButtons.forEach(btn => {
+        allSeatButtons.forEach(btn => {
             btn.addEventListener('click', () => {
+                if (btn.classList.contains('occupied') || btn.disabled) return;
+
                 const seatCode = btn.dataset.seat;
                 const price = parseFloat(btn.dataset.price) || DEFAULT_PRICE;
 
@@ -569,14 +605,58 @@
         }
 
         if (confirmSeatsBtn) {
-            confirmSeatsBtn.addEventListener('click', () => {
-                const movie = document.getElementById('selected-movie-title').textContent;
-                const time = document.getElementById('selected-movie-time').textContent;
-                const seats = Array.from(currentSelectedSeats.keys()).join(', ');
-                const total = seatTotalPrice.textContent;
+            confirmSeatsBtn.addEventListener('click', async () => {
+                const movie = document.getElementById('selected-movie-title').textContent.trim();
+                const time = document.getElementById('selected-movie-time').textContent.trim();
+                const seats = Array.from(currentSelectedSeats.keys()).sort();
+                const customerName = (customerNameInput && customerNameInput.value.trim()) ? customerNameInput.value.trim() : 'Client Cinema';
+                const total = Array.from(currentSelectedSeats.values()).reduce((a, b) => a + b, 0);
 
-                alert(`Reservation Confirmed!\n\nMovie: ${movie}\nTime: ${time}\nSeats: ${seats}\nTotal: ${total}`);
-                closeSeatModal();
+                if (seats.length === 0) return;
+
+                confirmSeatsBtn.disabled = true;
+                confirmSeatsBtn.textContent = 'Se procesează...';
+
+                try {
+                    const res = await fetch('/api/reserve', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            movie_title: movie,
+                            showtime: time,
+                            seats: seats,
+                            customer_name: customerName,
+                            total_price: total
+                        })
+                    });
+
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        alert('Eroare: ' + (data.detail || data.error || 'Locul nu a putut fi rezervat!'));
+                        openSeatModal(movie, time);
+                        return;
+                    }
+
+                    // Marcăm locurile rezervate ca ocupate în interfață
+                    seats.forEach(seatCode => {
+                        const s = document.querySelector(`#seat-selection-modal .seat[data-seat="${seatCode}"]`);
+                        if (s) {
+                            s.classList.remove('selected');
+                            s.classList.add('occupied');
+                            s.disabled = true;
+                        }
+                    });
+
+                    alert(`Bilet emis cu succes!\n\nCod Rezervare: ${data.reservation_code}\nTitular: ${data.customer_name}\nFilm: ${movie}\nOra: ${time}\nLocuri: ${seats.join(', ')}\nTotal achitat: ${total} RON`);
+                    closeSeatModal();
+
+                } catch (err) {
+                    alert('Eroare de rețea sau conexiune la server.');
+                } finally {
+                    confirmSeatsBtn.textContent = 'Confirm Booking';
+                    updateSeatSummary();
+                }
             });
         }
 

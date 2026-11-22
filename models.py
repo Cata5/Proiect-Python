@@ -1,3 +1,8 @@
+class SeatAlreadyReservedError(Exception):
+    """Excepție aruncată când un loc este deja rezervat pentru o anumită proiecție."""
+    pass
+
+
 class Film:
     def __init__(self, id: int, title: str, overview: str, poster_url: str, rating: str, year: str, genres: list, showtimes: list, price: str):
         self.id = id
