@@ -1,6 +1,7 @@
 import os
 import json
 import re
+from datetime import datetime
 from typing import List
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, HTTPException
@@ -13,6 +14,7 @@ from tmdb import fetch_random_movies, search_movies_by_title, get_genres, httpx
 from MovieRecommendSystem import ask_unsloth_async
 from database import init_db, get_occupied_seats, reserve_seats
 from models import SeatAlreadyReservedError
+from scheduler import build_cinema_schedule, create_default_halls, validate_screening
 
 load_dotenv()
 
@@ -35,16 +37,33 @@ class RecommendationRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    """Pagina principala: afiseaza filmele din cinema si lista de genuri."""
-    movies = await fetch_random_movies(count=10)
+    """Pagina principala: afiseaza filmele din cinema, zilele (începând de azi) și sălile."""
+    raw_movies = await fetch_random_movies(count=10)
+    schedule = build_cinema_schedule(raw_movies)
     async with httpx.AsyncClient() as client:
         genres = await get_genres(client)
 
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"request": request, "movies": movies, "genres": genres}
+        context={
+            "request": request,
+            "movies": schedule["movies"],
+            "days": schedule["days"],
+            "halls": schedule["halls"],
+            "halls_by_id": schedule["halls_by_id"],
+            "hall_schedule_by_day": schedule["hall_schedule_by_day"],
+            "today": schedule["today"],
+            "genres": genres,
+        }
     )
+
+
+@app.get("/api/schedule")
+async def get_schedule():
+    """Returnează programul complet pe zile și săli, filtrat de la ora curentă."""
+    raw_movies = await fetch_random_movies(count=10)
+    return build_cinema_schedule(raw_movies)
 
 
 @app.get("/api/search")
@@ -125,29 +144,59 @@ class TicketBookingRequest(BaseModel):
     seats: List[str]
     customer_name: str = "Client"
     total_price: float = 0.0
+    show_date: str = ""
+    hall_id: int = 1
+    hall_name: str = ""
 
 
 @app.get("/api/seats")
-def get_seats(movie_title: str, showtime: str):
-    """Returnează lista locurilor ocupate pentru o proiecție anume din baza de date persistentă."""
-    occupied = get_occupied_seats(movie_title=movie_title, showtime=showtime)
+def get_seats(movie_title: str, showtime: str, show_date: str = "", hall_id: int = 1):
+    """Returnează lista locurilor ocupate pentru o proiecție (film, zi, oră, sală)."""
+    target_date = show_date or datetime.now().strftime("%Y-%m-%d")
+    occupied = get_occupied_seats(
+        movie_title=movie_title,
+        showtime=showtime,
+        show_date=target_date,
+        hall_id=hall_id,
+    )
+    halls = {h.id: h.to_dict() for h in create_default_halls()}
     return {
         "movie_title": movie_title,
+        "show_date": target_date,
         "showtime": showtime,
+        "hall_id": hall_id,
+        "hall": halls.get(hall_id),
         "occupied_seats": occupied
     }
 
 
 @app.post("/api/reserve")
-def reserve_ticket(req: TicketBookingRequest):
-    """Rezervă locurile pentru o proiecție și le salvează persistent."""
+async def reserve_ticket(req: TicketBookingRequest):
+    """Rezervă locurile pentru o proiecție validă (dată curentă/viitoare, oră validă, sală) și le salvează persistent."""
+    target_date = req.show_date or datetime.now().strftime("%Y-%m-%d")
+    raw_movies = await fetch_random_movies(count=10)
+    is_valid, err_msg, screening = validate_screening(
+        movies=raw_movies,
+        show_date=target_date,
+        showtime=req.showtime,
+        hall_id=req.hall_id,
+        movie_title=req.movie_title,
+    )
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=err_msg)
+
+    official_hall_name = screening["hall_name"] if screening else (req.hall_name or f"Sala {req.hall_id}")
+
     try:
         result = reserve_seats(
             movie_title=req.movie_title,
             showtime=req.showtime,
             seats=req.seats,
             customer_name=req.customer_name,
-            total_price=req.total_price
+            total_price=req.total_price,
+            show_date=target_date,
+            hall_id=req.hall_id,
+            hall_name=official_hall_name,
         )
         return {"success": True, **result}
     except SeatAlreadyReservedError as e:

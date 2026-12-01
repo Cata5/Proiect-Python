@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CinemaWorld</title>
-    <link rel="stylesheet" href="/static/style.css?v=2.2">
+    <link rel="stylesheet" href="/static/style.css?v=2.3">
 </head>
 
 <body>
@@ -16,19 +16,63 @@
             <div class="header-content">
                 <span class="eyebrow">YOUR CINEMA EXPERIENCE</span>
                 <h1>Now Showing</h1>
-                <p>Discover movies and choose your showtime.</p>
+                <p>Discover movies, pick a day and hall, and choose your showtime.</p>
             </div>
 
             <div class="movie-count">
-                <button type="button" class="recommend-trigger-btn" id="open-recommend-btn">
-                    Recommend Movies
-                </button>
+                <div class="header-actions">
+                    <button type="button" class="recommend-trigger-btn" id="open-recommend-btn">
+                        Recommend Movies
+                    </button>
+                    <button type="button" class="hall-schedule-btn" id="open-halls-btn">
+                        Halls &amp; Schedule
+                    </button>
+                </div>
                 <div style="margin-top: 8px;">
                     <span class="count-label">IN THEATERS</span>
-                    <span class="count-value">NOW PLAYING</span>
+                    <span class="count-value">{{ halls|length }} HALLS • NOW PLAYING</span>
                 </div>
             </div>
         </header>
+
+        <!-- Day Selector Bar (always starts from today) -->
+        <nav class="day-selector-bar" id="day-selector-bar" aria-label="Select screening day">
+            <div class="day-selector-meta">
+                <span class="day-selector-eyebrow">SHOWTIMES BY DAY</span>
+                <span class="day-selector-note" id="day-selector-note">Showing remaining showtimes for today</span>
+            </div>
+            <div class="day-tabs" role="tablist">
+                {% for day in days %}
+                <button type="button"
+                    class="day-tab{% if day.is_today %} active{% endif %}"
+                    role="tab"
+                    aria-selected="{{ 'true' if day.is_today else 'false' }}"
+                    data-date="{{ day.date }}"
+                    data-label="{{ day.label }}"
+                    data-sublabel="{{ day.sublabel }}"
+                    data-is-today="{{ 'true' if day.is_today else 'false' }}">
+                    <span class="day-tab-label">{{ day.label }}</span>
+                    <span class="day-tab-date">{{ day.sublabel }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </nav>
+
+        <!-- Halls & Schedule Modal -->
+        <div class="modal-backdrop" id="hall-schedule-modal" aria-hidden="true">
+            <div class="modal-content hall-modal-content" role="dialog" aria-modal="true" aria-labelledby="hall-modal-heading">
+                <div class="modal-header">
+                    <div>
+                        <span class="seat-eyebrow">MULTI-HALL SCHEDULE • ZERO OVERLAPS</span>
+                        <h2 class="modal-title" id="hall-modal-heading">Halls &amp; Daily Schedule</h2>
+                        <p class="modal-subtitle" id="hall-modal-subtitle">Screenings per hall for Today</p>
+                    </div>
+                    <button type="button" class="modal-close-btn" id="close-halls-btn"
+                        aria-label="Close hall schedule">&times;</button>
+                </div>
+                <div class="hall-schedule-grid" id="hall-schedule-grid"></div>
+            </div>
+        </div>
 
         <!-- Recommendation Modal -->
         <div class="modal-backdrop" id="recommend-modal" aria-hidden="true">
@@ -81,10 +125,11 @@
                 aria-labelledby="seat-modal-title">
                 <div class="modal-header">
                     <div>
-                        <span class="seat-eyebrow">SCREEN 1 • AUDITORIUM</span>
+                        <span class="seat-eyebrow" id="seat-hall-eyebrow">SALA 1 • AUDITORIUM</span>
                         <h2 class="modal-title" id="seat-modal-title">Select Your Seats</h2>
                         <p class="modal-subtitle">
                             <span id="selected-movie-title">Movie</span> &bull;
+                            <span id="selected-movie-date">Today</span> &bull;
                             <span id="selected-movie-time">Showtime</span>
                         </p>
                     </div>
@@ -98,136 +143,8 @@
                     <span class="screen-label">SCREEN THIS WAY</span>
                 </div>
 
-                <!-- Seating Arrangement -->
-                <div class="seating-area" role="group" aria-label="Auditorium seats">
-                    <!-- Row A -->
-                    <div class="seat-row" data-row="A">
-                        <span class="row-letter">A</span>
-                        <div class="seat-block left">
-                            <button type="button" class="seat" data-seat="A1" aria-label="Seat A1"></button>
-                            <button type="button" class="seat" data-seat="A2" aria-label="Seat A2"></button>
-                        </div>
-                        <div class="seat-block center">
-                            <button type="button" class="seat" data-seat="A3" aria-label="Seat A3"></button>
-                            <button type="button" class="seat" data-seat="A4" aria-label="Seat A4"></button>
-                            <button type="button" class="seat" data-seat="A5" aria-label="Seat A5"></button>
-                            <button type="button" class="seat" data-seat="A6" aria-label="Seat A6"></button>
-                        </div>
-                        <div class="seat-block right">
-                            <button type="button" class="seat" data-seat="A7" aria-label="Seat A7"></button>
-                            <button type="button" class="seat" data-seat="A8" aria-label="Seat A8"></button>
-                        </div>
-                        <span class="row-letter">A</span>
-                    </div>
-
-                    <!-- Row B -->
-                    <div class="seat-row" data-row="B">
-                        <span class="row-letter">B</span>
-                        <div class="seat-block left">
-                            <button type="button" class="seat" data-seat="B1" aria-label="Seat B1"></button>
-                            <button type="button" class="seat" data-seat="B2" aria-label="Seat B2"></button>
-                        </div>
-                        <div class="seat-block center">
-                            <button type="button" class="seat" data-seat="B3" aria-label="Seat B3"></button>
-                            <button type="button" class="seat" data-seat="B4" aria-label="Seat B4"></button>
-                            <button type="button" class="seat" data-seat="B5" aria-label="Seat B5"></button>
-                            <button type="button" class="seat" data-seat="B6" aria-label="Seat B6"></button>
-                        </div>
-                        <div class="seat-block right">
-                            <button type="button" class="seat" data-seat="B7" aria-label="Seat B7"></button>
-                            <button type="button" class="seat" data-seat="B8" aria-label="Seat B8"></button>
-                        </div>
-                        <span class="row-letter">B</span>
-                    </div>
-
-                    <!-- Row C -->
-                    <div class="seat-row" data-row="C">
-                        <span class="row-letter">C</span>
-                        <div class="seat-block left">
-                            <button type="button" class="seat" data-seat="C1" aria-label="Seat C1"></button>
-                            <button type="button" class="seat" data-seat="C2" aria-label="Seat C2"></button>
-                        </div>
-                        <div class="seat-block center">
-                            <button type="button" class="seat" data-seat="C3" aria-label="Seat C3"></button>
-                            <button type="button" class="seat" data-seat="C4" aria-label="Seat C4"></button>
-                            <button type="button" class="seat" data-seat="C5" aria-label="Seat C5"></button>
-                            <button type="button" class="seat" data-seat="C6" aria-label="Seat C6"></button>
-                        </div>
-                        <div class="seat-block right">
-                            <button type="button" class="seat" data-seat="C7" aria-label="Seat C7"></button>
-                            <button type="button" class="seat" data-seat="C8" aria-label="Seat C8"></button>
-                        </div>
-                        <span class="row-letter">C</span>
-                    </div>
-
-                    <!-- Row D (VIP) -->
-                    <div class="seat-row" data-row="D">
-                        <span class="row-letter">D</span>
-                        <div class="seat-block left">
-                            <button type="button" class="seat" data-seat="D1" aria-label="Seat D1"></button>
-                            <button type="button" class="seat" data-seat="D2" aria-label="Seat D2"></button>
-                        </div>
-                        <div class="seat-block center">
-                            <button type="button" class="seat vip" data-seat="D3" data-price="16"
-                                aria-label="Seat D3 VIP"></button>
-                            <button type="button" class="seat vip" data-seat="D4" data-price="16"
-                                aria-label="Seat D4 VIP"></button>
-                            <button type="button" class="seat vip" data-seat="D5" data-price="16"
-                                aria-label="Seat D5 VIP"></button>
-                            <button type="button" class="seat vip" data-seat="D6" data-price="16"
-                                aria-label="Seat D6 VIP"></button>
-                        </div>
-                        <div class="seat-block right">
-                            <button type="button" class="seat" data-seat="D7" aria-label="Seat D7"></button>
-                            <button type="button" class="seat" data-seat="D8" aria-label="Seat D8"></button>
-                        </div>
-                        <span class="row-letter">D</span>
-                    </div>
-
-                    <!-- Row E (VIP) -->
-                    <div class="seat-row" data-row="E">
-                        <span class="row-letter">E</span>
-                        <div class="seat-block left">
-                            <button type="button" class="seat" data-seat="E1" aria-label="Seat E1"></button>
-                            <button type="button" class="seat" data-seat="E2" aria-label="Seat E2"></button>
-                        </div>
-                        <div class="seat-block center">
-                            <button type="button" class="seat vip" data-seat="E3" data-price="16"
-                                aria-label="Seat E3 VIP"></button>
-                            <button type="button" class="seat vip" data-seat="E4" data-price="16"
-                                aria-label="Seat E4 VIP"></button>
-                            <button type="button" class="seat vip" data-seat="E5" data-price="16"
-                                aria-label="Seat E5 VIP"></button>
-                            <button type="button" class="seat vip" data-seat="E6" data-price="16"
-                                aria-label="Seat E6 VIP"></button>
-                        </div>
-                        <div class="seat-block right">
-                            <button type="button" class="seat" data-seat="E7" aria-label="Seat E7"></button>
-                            <button type="button" class="seat" data-seat="E8" aria-label="Seat E8"></button>
-                        </div>
-                        <span class="row-letter">E</span>
-                    </div>
-
-                    <!-- Row F -->
-                    <div class="seat-row" data-row="F">
-                        <span class="row-letter">F</span>
-                        <div class="seat-block left">
-                            <button type="button" class="seat" data-seat="F1" aria-label="Seat F1"></button>
-                            <button type="button" class="seat" data-seat="F2" aria-label="Seat F2"></button>
-                        </div>
-                        <div class="seat-block center">
-                            <button type="button" class="seat" data-seat="F3" aria-label="Seat F3"></button>
-                            <button type="button" class="seat" data-seat="F4" aria-label="Seat F4"></button>
-                            <button type="button" class="seat" data-seat="F5" aria-label="Seat F5"></button>
-                            <button type="button" class="seat" data-seat="F6" aria-label="Seat F6"></button>
-                        </div>
-                        <div class="seat-block right">
-                            <button type="button" class="seat" data-seat="F7" aria-label="Seat F7"></button>
-                            <button type="button" class="seat" data-seat="F8" aria-label="Seat F8"></button>
-                        </div>
-                        <span class="row-letter">F</span>
-                    </div>
-                </div>
+                <!-- Dynamic Seating Arrangement per Sala -->
+                <div class="seating-area" id="seating-area" role="group" aria-label="Auditorium seats"></div>
 
                 <!-- Legend -->
                 <div class="seat-legend">
@@ -265,7 +182,7 @@
                     </div>
                     <div class="price-summary">
                         <span class="summary-label">TOTAL PRICE</span>
-                        <span class="summary-total" id="seat-total-price">0.00 RON</span>
+                        <span class="summary-total" id="seat-total-price">0 RON</span>
                     </div>
                     <button type="button" class="confirm-seats-btn" id="confirm-seats-btn" disabled>
                         Confirm Booking
@@ -276,7 +193,7 @@
 
         <section class="movie-grid" id="movie-grid" aria-label="Movies currently showing">
             {% for movie in movies %}
-            <article class="movie-card" data-price="{{ movie.price }}">
+            <article class="movie-card" data-movie-id="{{ movie.id }}" data-price="{{ movie.price }}">
                 <div class="poster-container">
                     <img class="movie-poster" src="{{ movie.poster_url }}" alt="{{ movie.title }}" loading="lazy">
                     <span class="rating">{{ movie.rating }}</span>
@@ -287,7 +204,7 @@
                     <div class="movie-meta">
                         <span class="movie-year">{{ movie.year }}</span>
                         <span class="meta-separator">•</span>
-                        <span class="movie-runtime">2h 15m</span>
+                        <span class="movie-runtime">{{ movie.runtime }}</span>
                         <span class="meta-separator">•</span>
                         <span class="movie-price" style="color: var(--accent); font-weight: 600;">{{ movie.price | replace(" + 'Ron'", " RON") | replace("'", "") }}</span>
                     </div>
@@ -298,12 +215,26 @@
                     </div>
                     <p class="showtime-label">Choose a showtime</p>
                     <div class="showtimes">
-                        {% for time in movie.showtimes %}
-                        <button type="button">{{ time }}</button>
-                        {% endfor %}
+                        {% set today_screenings = movie.schedule_by_day.get(today, []) %}
+                        {% if today_screenings %}
+                            {% for s in today_screenings %}
+                            <button type="button"
+                                data-time="{{ s.start_time }}"
+                                data-end-time="{{ s.end_time }}"
+                                data-hall-id="{{ s.hall_id }}"
+                                data-hall-name="{{ s.hall_name }}"
+                                data-hall-type="{{ s.hall_type }}"
+                                title="{{ s.hall_name }} ({{ s.hall_type }}) • {{ s.start_time }} - {{ s.end_time }}">
+                                <span class="st-time">{{ s.start_time }}</span>
+                                <span class="st-hall">{{ s.hall_name }}</span>
+                            </button>
+                            {% endfor %}
+                        {% else %}
+                            <span class="no-showtimes-msg">No remaining showtimes today</span>
+                        {% endif %}
                     </div>
                     <button class="book-button" type="button" disabled>
-                        SELECT A SHOWTIME
+                        {% if today_screenings %}SELECT A SHOWTIME{% else %}NO TIMES LEFT TODAY{% endif %}
                     </button>
                 </div>
             </article>
@@ -311,34 +242,216 @@
         </section>
 
     </main>
-    <script>
 
-        const movieCards = document.querySelectorAll('.movie-card');
-        movieCards.forEach(card => {
+    <script id="cinema-schedule-data" type="application/json">
+    {
+        "today": {{ today | tojson }},
+        "days": {{ days | tojson }},
+        "halls": {{ halls | tojson }},
+        "halls_by_id": {{ halls_by_id | tojson }},
+        "hall_schedule_by_day": {{ hall_schedule_by_day | tojson }},
+        "movie_schedules": {
+            {% for m in movies %}
+            {{ (m.id | string) | tojson }}: {{ m.schedule_by_day | tojson }}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        }
+    }
+    </script>
+
+    <script>
+        const cinemaData = JSON.parse(document.getElementById('cinema-schedule-data').textContent);
+        let activeDate = cinemaData.today;
+
+        function getDayInfo(dateStr) {
+            return cinemaData.days.find(d => d.date === dateStr) || {
+                date: dateStr,
+                label: dateStr,
+                sublabel: '',
+                is_today: dateStr === cinemaData.today
+            };
+        }
+
+        function isFutureScreening(dateStr, startTime) {
+            const now = new Date();
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const [hh, mm] = startTime.split(':').map(Number);
+            const screeningDt = new Date(y, m - 1, d, hh, mm, 0, 0);
+            return screeningDt > now;
+        }
+
+        function getVisibleScreeningsForMovie(movieId, dateStr) {
+            const perMovie = cinemaData.movie_schedules[String(movieId)] || {};
+            const list = perMovie[dateStr] || [];
+            return list.filter(s => isFutureScreening(dateStr, s.start_time));
+        }
+
+        function renderCardShowtimes(card, dateStr) {
+            const movieId = card.dataset.movieId;
+            const showtimesContainer = card.querySelector('.showtimes');
+            const bookButton = card.querySelector('.book-button');
+            const screenings = getVisibleScreeningsForMovie(movieId, dateStr);
+            const dayInfo = getDayInfo(dateStr);
+
+            bookButton.disabled = true;
+
+            if (screenings.length === 0) {
+                const msg = dayInfo.is_today
+                    ? 'No remaining showtimes today'
+                    : 'No showtimes scheduled';
+                showtimesContainer.innerHTML = `<span class="no-showtimes-msg">${msg}</span>`;
+                bookButton.textContent = dayInfo.is_today ? 'NO TIMES LEFT TODAY' : 'NO SHOWTIMES';
+                return;
+            }
+
+            bookButton.textContent = 'SELECT A SHOWTIME';
+            showtimesContainer.innerHTML = screenings.map(s => `
+                <button type="button"
+                    data-time="${s.start_time}"
+                    data-end-time="${s.end_time}"
+                    data-hall-id="${s.hall_id}"
+                    data-hall-name="${s.hall_name}"
+                    data-hall-type="${s.hall_type}"
+                    title="${s.hall_name} (${s.hall_type}) • ${s.start_time} - ${s.end_time}">
+                    <span class="st-time">${s.start_time}</span>
+                    <span class="st-hall">${s.hall_name}</span>
+                </button>
+            `).join('');
+
+            attachShowtimeListeners(card);
+        }
+
+        function attachShowtimeListeners(card) {
             const showtimeButtons = card.querySelectorAll('.showtimes button');
             const bookButton = card.querySelector('.book-button');
             showtimeButtons.forEach(btn => {
                 btn.addEventListener('click', function () {
-                    showtimeButtons.forEach(b => b.classList.remove('active'));
-                    this.classList.add('active');
+                    showtimeButtons.forEach(b => {
+                        b.classList.remove('active', 'selected');
+                        b.setAttribute('aria-pressed', 'false');
+                    });
+                    this.classList.add('active', 'selected');
+                    this.setAttribute('aria-pressed', 'true');
                     bookButton.disabled = false;
-                    bookButton.textContent = `BOOK FOR ${this.textContent.trim()}`;
+                    bookButton.textContent = `BOOK ${this.dataset.time} • ${this.dataset.hallName}`;
                 });
             });
+        }
 
+        const movieCards = document.querySelectorAll('.movie-card');
+        movieCards.forEach(card => {
+            renderCardShowtimes(card, activeDate);
+            const bookButton = card.querySelector('.book-button');
             bookButton.addEventListener('click', function () {
                 const title = card.querySelector('.movie-title').textContent.trim();
-                const activeBtn = card.querySelector('.showtimes button.active');
-                const time = activeBtn ? activeBtn.textContent.trim() : '';
-                const rawPrice = card.dataset.price || '50';
+                const activeBtn = card.querySelector('.showtimes button.selected');
+                if (!activeBtn) return;
 
-                document.getElementById('selected-movie-title').textContent = title;
-                document.getElementById('selected-movie-time').textContent = time;
-                openSeatModal(title, time, rawPrice);
+                const time = activeBtn.dataset.time;
+                const endTime = activeBtn.dataset.endTime || '';
+                const hallId = parseInt(activeBtn.dataset.hallId || '1', 10);
+                const hallName = activeBtn.dataset.hallName || `Sala ${hallId}`;
+                const rawPrice = card.dataset.price || '50';
+                const dayInfo = getDayInfo(activeDate);
+                const dateLabel = dayInfo.sublabel ? `${dayInfo.label}, ${dayInfo.sublabel}` : dayInfo.label;
+
+                openSeatModal({
+                    movieTitle: title,
+                    showDate: activeDate,
+                    showDateLabel: dateLabel,
+                    showtime: time,
+                    endTime: endTime,
+                    hallId: hallId,
+                    hallName: hallName,
+                    rawPrice: rawPrice
+                });
             });
         });
 
-        // Modal controls
+        // Day Selector Tabs
+        const dayTabs = document.querySelectorAll('.day-tab');
+        const dayNote = document.getElementById('day-selector-note');
+
+        dayTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const selectedDate = tab.dataset.date;
+                activeDate = selectedDate;
+
+                dayTabs.forEach(t => {
+                    t.classList.remove('active');
+                    t.setAttribute('aria-selected', 'false');
+                });
+                tab.classList.add('active');
+                tab.setAttribute('aria-selected', 'true');
+
+                if (dayNote) {
+                    dayNote.textContent = tab.dataset.isToday === 'true'
+                        ? 'Showing remaining showtimes for today'
+                        : `Showing full schedule for ${tab.dataset.label}, ${tab.dataset.sublabel}`;
+                }
+
+                movieCards.forEach(card => renderCardShowtimes(card, activeDate));
+            });
+        });
+
+        // Hall Schedule Modal
+        const hallModal = document.getElementById('hall-schedule-modal');
+        const openHallsBtn = document.getElementById('open-halls-btn');
+        const closeHallsBtn = document.getElementById('close-halls-btn');
+        const hallScheduleGrid = document.getElementById('hall-schedule-grid');
+        const hallModalSubtitle = document.getElementById('hall-modal-subtitle');
+
+        function renderHallScheduleModal(dateStr) {
+            const dayInfo = getDayInfo(dateStr);
+            const dateText = dayInfo.sublabel ? `${dayInfo.label}, ${dayInfo.sublabel}` : dayInfo.label;
+            if (hallModalSubtitle) {
+                hallModalSubtitle.textContent = `Non-overlapping hall assignments for ${dateText}`;
+            }
+
+            const hallsForDay = cinemaData.hall_schedule_by_day[dateStr] || [];
+            hallScheduleGrid.innerHTML = hallsForDay.map(hall => {
+                const visibleScreenings = (hall.screenings || []).filter(s => isFutureScreening(dateStr, s.start_time));
+                const screeningsHtml = visibleScreenings.length
+                    ? visibleScreenings.map(s => `
+                        <div class="hall-slot-item">
+                            <span class="hall-slot-time">${s.start_time} – ${s.end_time}</span>
+                            <span class="hall-slot-movie">${s.movie_title}</span>
+                        </div>
+                    `).join('')
+                    : `<p class="hall-empty-msg">${dayInfo.is_today ? 'No remaining screenings today.' : 'No screenings scheduled.'}</p>`;
+
+                return `
+                    <div class="hall-schedule-card">
+                        <div class="hall-card-header">
+                            <div>
+                                <h3 class="hall-card-name">${hall.name}</h3>
+                                <span class="hall-card-type">${hall.screen_type}</span>
+                            </div>
+                            <span class="hall-card-cap">${hall.capacity} seats</span>
+                        </div>
+                        <div class="hall-slots-list">
+                            ${screeningsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        if (openHallsBtn) {
+            openHallsBtn.addEventListener('click', () => {
+                renderHallScheduleModal(activeDate);
+                hallModal.classList.add('open');
+            });
+        }
+        if (closeHallsBtn) {
+            closeHallsBtn.addEventListener('click', () => hallModal.classList.remove('open'));
+        }
+        if (hallModal) {
+            hallModal.addEventListener('click', (e) => {
+                if (e.target === hallModal) hallModal.classList.remove('open');
+            });
+        }
+
+        // Recommendation Modal controls
         const modal = document.getElementById('recommend-modal');
         const openBtn = document.getElementById('open-recommend-btn');
         const closeBtn = document.getElementById('close-recommend-btn');
@@ -493,54 +606,117 @@
             }
         });
 
-        // Seat Selection Modal Logic
+        // Seat Selection Modal Logic (per Sala, Zi & Oră)
         const seatModal = document.getElementById('seat-selection-modal');
         const closeSeatBtn = document.getElementById('close-seat-modal');
         const confirmSeatsBtn = document.getElementById('confirm-seats-btn');
         const seatsDisplay = document.getElementById('selected-seats-display');
         const seatTotalPrice = document.getElementById('seat-total-price');
         const customerNameInput = document.getElementById('customer-name-input');
-        const allSeatButtons = document.querySelectorAll('#seat-selection-modal .seat');
+        const seatingArea = document.getElementById('seating-area');
+        const seatHallEyebrow = document.getElementById('seat-hall-eyebrow');
 
         const currentSelectedSeats = new Map(); // seatCode -> price
         const DEFAULT_PRICE = 50;
+        let currentBookingContext = null;
 
-        async function openSeatModal(movieTitle, showtime, rawPrice = '50') {
+        function buildSeatingGrid(hall, standardPrice, vipPrice) {
+            const rows = hall?.rows || ['A', 'B', 'C', 'D', 'E', 'F'];
+            const vipRows = new Set(hall?.vip_rows || ['D', 'E']);
+            const vipCols = new Set(hall?.vip_cols || [3, 4, 5, 6]);
+
+            seatingArea.innerHTML = rows.map(row => {
+                const makeBtn = (col) => {
+                    const code = `${row}${col}`;
+                    const isVip = vipRows.has(row) && vipCols.has(col);
+                    const price = isVip ? vipPrice : standardPrice;
+                    return `<button type="button" class="seat${isVip ? ' vip' : ''}" data-seat="${code}" data-price="${price}" aria-label="Seat ${code}${isVip ? ' VIP' : ''}"></button>`;
+                };
+
+                return `
+                    <div class="seat-row" data-row="${row}">
+                        <span class="row-letter">${row}</span>
+                        <div class="seat-block left">${makeBtn(1)}${makeBtn(2)}</div>
+                        <div class="seat-block center">${makeBtn(3)}${makeBtn(4)}${makeBtn(5)}${makeBtn(6)}</div>
+                        <div class="seat-block right">${makeBtn(7)}${makeBtn(8)}</div>
+                        <span class="row-letter">${row}</span>
+                    </div>
+                `;
+            }).join('');
+
+            seatingArea.querySelectorAll('.seat').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.classList.contains('occupied') || btn.disabled) return;
+
+                    const seatCode = btn.dataset.seat;
+                    const price = parseFloat(btn.dataset.price) || DEFAULT_PRICE;
+
+                    if (currentSelectedSeats.has(seatCode)) {
+                        currentSelectedSeats.delete(seatCode);
+                        btn.classList.remove('selected');
+                    } else {
+                        currentSelectedSeats.set(seatCode, price);
+                        btn.classList.add('selected');
+                    }
+
+                    updateSeatSummary();
+                });
+            });
+        }
+
+        async function openSeatModal(ctx) {
+            currentBookingContext = ctx;
+            const { movieTitle, showDate, showDateLabel, showtime, endTime, hallId, hallName, rawPrice } = ctx;
+
+            const hall = cinemaData.halls_by_id[String(hallId)] || {
+                id: hallId,
+                name: hallName || `Sala ${hallId}`,
+                screen_type: 'Standard',
+                rows: ['A', 'B', 'C', 'D', 'E', 'F'],
+                cols: 8,
+                vip_rows: ['D', 'E'],
+                vip_cols: [3, 4, 5, 6],
+                capacity: 48
+            };
+
             // Extract numeric price from json database (e.g. "72 + 'Ron'" -> 72)
             const numMatch = (rawPrice + '').match(/\d+/);
             const standardPrice = numMatch ? parseInt(numMatch[0], 10) : 50;
-            const vipPrice = standardPrice + 15; // VIP premium tier
+            const vipPrice = standardPrice + 15;
 
-            // Update legend labels dynamically
+            if (seatHallEyebrow) {
+                seatHallEyebrow.textContent = `${hall.name.toUpperCase()} • ${hall.screen_type.toUpperCase()} • ${hall.capacity} SEATS`;
+            }
+            document.getElementById('selected-movie-title').textContent = movieTitle;
+            document.getElementById('selected-movie-date').textContent = showDateLabel || showDate;
+            document.getElementById('selected-movie-time').textContent = endTime ? `${showtime} – ${endTime}` : showtime;
+
             const stdLabel = document.getElementById('legend-standard-label');
             const vipLabel = document.getElementById('legend-vip-label');
             if (stdLabel) stdLabel.textContent = `Standard (${standardPrice} RON)`;
             if (vipLabel) vipLabel.textContent = `VIP (${vipPrice} RON)`;
 
-            // Reset all seats completely to clean state
             currentSelectedSeats.clear();
-            allSeatButtons.forEach(s => {
-                s.classList.remove('selected', 'occupied');
-                s.disabled = false;
-                if (s.classList.contains('vip')) {
-                    s.dataset.price = vipPrice;
-                } else {
-                    s.dataset.price = standardPrice;
-                }
-            });
+            buildSeatingGrid(hall, standardPrice, vipPrice);
 
             if (customerNameInput) customerNameInput.value = '';
             updateSeatSummary();
             seatModal.classList.add('open');
 
-            // Încărcăm locurile ocupate în timp real de pe server pentru acest film și oră
+            // Încărcăm locurile ocupate în timp real de pe server pentru acest film, zi, oră și sală
             try {
-                const res = await fetch(`/api/seats?movie_title=${encodeURIComponent(movieTitle)}&showtime=${encodeURIComponent(showtime)}`);
+                const params = new URLSearchParams({
+                    movie_title: movieTitle,
+                    show_date: showDate,
+                    showtime: showtime,
+                    hall_id: String(hallId)
+                });
+                const res = await fetch(`/api/seats?${params.toString()}`);
                 if (res.ok) {
                     const data = await res.json();
                     const occupiedSeats = data.occupied_seats || [];
                     occupiedSeats.forEach(seatCode => {
-                        const seatBtn = document.querySelector(`#seat-selection-modal .seat[data-seat="${seatCode}"]`);
+                        const seatBtn = seatingArea.querySelector(`.seat[data-seat="${seatCode}"]`);
                         if (seatBtn) {
                             seatBtn.classList.remove('selected');
                             seatBtn.classList.add('occupied');
@@ -569,25 +745,6 @@
             });
         }
 
-        allSeatButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (btn.classList.contains('occupied') || btn.disabled) return;
-
-                const seatCode = btn.dataset.seat;
-                const price = parseFloat(btn.dataset.price) || DEFAULT_PRICE;
-
-                if (currentSelectedSeats.has(seatCode)) {
-                    currentSelectedSeats.delete(seatCode);
-                    btn.classList.remove('selected');
-                } else {
-                    currentSelectedSeats.set(seatCode, price);
-                    btn.classList.add('selected');
-                }
-
-                updateSeatSummary();
-            });
-        });
-
         function updateSeatSummary() {
             if (currentSelectedSeats.size === 0) {
                 seatsDisplay.textContent = 'None';
@@ -606,8 +763,8 @@
 
         if (confirmSeatsBtn) {
             confirmSeatsBtn.addEventListener('click', async () => {
-                const movie = document.getElementById('selected-movie-title').textContent.trim();
-                const time = document.getElementById('selected-movie-time').textContent.trim();
+                if (!currentBookingContext) return;
+                const { movieTitle, showDate, showDateLabel, showtime, hallId, hallName } = currentBookingContext;
                 const seats = Array.from(currentSelectedSeats.keys()).sort();
                 const customerName = (customerNameInput && customerNameInput.value.trim()) ? customerNameInput.value.trim() : 'Client Cinema';
                 const total = Array.from(currentSelectedSeats.values()).reduce((a, b) => a + b, 0);
@@ -622,8 +779,11 @@
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            movie_title: movie,
-                            showtime: time,
+                            movie_title: movieTitle,
+                            show_date: showDate,
+                            showtime: showtime,
+                            hall_id: hallId,
+                            hall_name: hallName,
                             seats: seats,
                             customer_name: customerName,
                             total_price: total
@@ -634,13 +794,12 @@
 
                     if (!res.ok) {
                         alert('Eroare: ' + (data.detail || data.error || 'Locul nu a putut fi rezervat!'));
-                        openSeatModal(movie, time);
+                        openSeatModal(currentBookingContext);
                         return;
                     }
 
-                    // Marcăm locurile rezervate ca ocupate în interfață
                     seats.forEach(seatCode => {
-                        const s = document.querySelector(`#seat-selection-modal .seat[data-seat="${seatCode}"]`);
+                        const s = seatingArea.querySelector(`.seat[data-seat="${seatCode}"]`);
                         if (s) {
                             s.classList.remove('selected');
                             s.classList.add('occupied');
@@ -648,7 +807,7 @@
                         }
                     });
 
-                    alert(`Bilet emis cu succes!\n\nCod Rezervare: ${data.reservation_code}\nTitular: ${data.customer_name}\nFilm: ${movie}\nOra: ${time}\nLocuri: ${seats.join(', ')}\nTotal achitat: ${total} RON`);
+                    alert(`Bilet emis cu succes!\n\nCod Rezervare: ${data.reservation_code}\nTitular: ${data.customer_name}\nFilm: ${movieTitle}\nSala: ${data.hall_name}\nData: ${showDateLabel} (${showDate})\nOra: ${showtime}\nLocuri: ${seats.join(', ')}\nTotal achitat: ${total} RON`);
                     closeSeatModal();
 
                 } catch (err) {
